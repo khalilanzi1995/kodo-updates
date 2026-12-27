@@ -1,0 +1,40 @@
+name: قفل برنامه
+run-name: "${{ inputs.action }}: ${{ inputs.app }}"
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "چه کار کنم؟"
+        type: choice
+        options: ["قفل کن", "باز کن"]
+        required: true
+      app:
+        description: "کدام برنامه؟ خود KODO یا شناسهٔ قفل برنامه (مثل com.ali.shop)"
+        default: KODO
+        required: true
+      message:
+        description: "پیام برای کاربران (اختیاری، فقط هنگام قفل)"
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: lock
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: تغییر قفل
+        env:
+          ACTION: ${{ inputs.action }}
+          APP: ${{ inputs.app }}
+          MESSAGE: ${{ inputs.message }}
+        run: bash set-lock.sh "$ACTION" "$APP" "$MESSAGE"
+      - name: ذخیره
+        run: |
+          git config user.name "KODO lock"
+          git config user.email "noreply@github.com"
+          git add lock.json
+          git diff --cached --quiet || git commit -m "Update lock.json"
+          for i in 1 2 3; do git push && break; git pull --rebase; done
+          { echo "### برنامه‌های قفل‌شده"; jq -r '.locked | if length == 0 then "هیچ برنامه‌ای قفل نیست ✅" else to_entries[] | "- 🔒 `\(.key)` \(.value)" end' lock.json; } >> "$GITHUB_STEP_SUMMARY"
