@@ -44,5 +44,14 @@ elif action == "unlock":
 elif action == "lock":
     col.document(target).update({"locked": True, "message": message})
     print(f"`{target}` قفل شد 🔒")
+elif action == "delete":
+    if target == "all":
+        n=0
+        for doc in col.stream():
+            doc.reference.delete(); n+=1
+        print(f"همهٔ قفل‌ها حذف شدند 🗑️ ({n})")
+    else:
+        col.document(target).delete()
+        print(f"`{target}` حذف شد 🗑️")
 else:
     print("action نامعتبر"); sys.exit(1)

@@ -6,7 +6,7 @@ on:
       action:
         description: "چه کار کنم؟"
         type: choice
-        options: ["فهرست", "باز کن", "قفل کن"]
+        options: ["فهرست", "باز کن", "قفل کن", "حذف"]
         required: true
       target:
         description: "شناسهٔ قفل (از «فهرست»)، یا all برای باز کردن همه"
@@ -37,6 +37,7 @@ jobs:
             "فهرست") A=list;;
             "باز کن") A=unlock;;
             "قفل کن") A=lock;;
+            "حذف") A=delete;;
             *) echo "::error::action نامعتبر"; exit 1;;
           esac
           python unlock.py "$A" "$TARGET" "$MESSAGE" | tee -a "$GITHUB_STEP_SUMMARY"
