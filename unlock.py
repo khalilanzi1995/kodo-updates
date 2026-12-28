@@ -11,8 +11,16 @@ message = sys.argv[3] if len(sys.argv) > 3 else ""
 
 # strict=False: يسمح بأسطر جديدة حقيقية داخل private_key
 sa = json.loads(os.environ["SA"], strict=False)
-pk = sa.get("private_key", "")
-print(f"::notice::project={sa.get('project_id')} email={sa.get('client_email')} key_id={sa.get('private_key_id','')[:10]} pem_start={pk[:27]!r} pem_ok={pk.strip().endswith('-----END PRIVATE KEY-----')}")
+# فحص سريع للمصادقة (يفشل بثوانٍ بدل انتظار 300 ثانية)
+from google.oauth2 import service_account
+from google.auth.transport.requests import Request as _Req
+try:
+    _c = service_account.Credentials.from_service_account_info(sa, scopes=["https://www.googleapis.com/auth/cloud-platform"])
+    _c.refresh(_Req())
+except Exception as e:
+    print("::error::کلید سرویس رد شد:", str(e)[:300])
+    print("اگر «account not found» است: کلید تازه است و هنوز منتشر نشده — چند دقیقه صبر کن و دوباره بزن، یا یک کلید تازه بساز.")
+    sys.exit(1)
 firebase_admin.initialize_app(credentials.Certificate(sa))
 col = firestore.client().collection("locks")
 
