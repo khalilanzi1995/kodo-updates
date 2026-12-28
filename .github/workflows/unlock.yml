@@ -1,0 +1,49 @@
+name: قفل برنامه‌های کاربران (سازندهٔ کودو)
+run-name: "${{ inputs.action }}: ${{ inputs.target }}"
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "چه کار کنم؟"
+        type: choice
+        options: ["فهرست", "باز کن", "قفل کن"]
+        required: true
+      target:
+        description: "شناسهٔ قفل (از «فهرست»)، یا all برای باز کردن همه"
+        default: all
+        required: false
+      message:
+        description: "پیام برای کاربر (فقط هنگام «قفل کن»)"
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: fb-unlock
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet firebase-admin
+      - name: نوشتن کلید سرویس
+        env:
+          SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::راز FIREBASE_SA تنظیم نشده. در Settings مخزن kodo-updates اضافه‌اش کن."; exit 1; fi
+          printf '%s' "$SA" > sa.json
+      - name: اجرا
+        env:
+          ACTION: ${{ inputs.action }}
+          TARGET: ${{ inputs.target }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          case "$ACTION" in
+            "فهرست") A=list;;
+            "باز کن") A=unlock;;
+            "قفل کن") A=lock;;
+            *) echo "::error::action نامعتبر"; exit 1;;
+          esac
+          python unlock.py "$A" "$TARGET" "$MESSAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: پاک‌سازی
+        if: always()
+        run: rm -f sa.json
