@@ -11,6 +11,8 @@ message = sys.argv[3] if len(sys.argv) > 3 else ""
 
 # strict=False: يسمح بأسطر جديدة حقيقية داخل private_key
 sa = json.loads(os.environ["SA"], strict=False)
+pk = sa.get("private_key", "")
+print(f"::notice::project={sa.get('project_id')} email={sa.get('client_email')} key_id={sa.get('private_key_id','')[:10]} pem_start={pk[:27]!r} pem_ok={pk.strip().endswith('-----END PRIVATE KEY-----')}")
 firebase_admin.initialize_app(credentials.Certificate(sa))
 col = firestore.client().collection("locks")
 
