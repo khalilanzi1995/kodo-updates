@@ -1,6 +1,7 @@
 """سازندهٔ کودو: یدیر أقفال Firebase (kodo-lock) بمفتاح خدمة يتجاوز قواعد الأمان.
-list = عرض الكل، unlock = فتح (id أو all)، lock = قفل id برسالة."""
-import sys
+list = عرض الكل، unlock = فتح (id أو all)، lock = قفل id برسالة.
+مفتاح الخدمة يُقرأ من متغيّر البيئة SA (JSON)."""
+import os, sys, json
 import firebase_admin
 from firebase_admin import credentials, firestore
 
@@ -8,17 +9,19 @@ action = sys.argv[1]
 target = sys.argv[2] if len(sys.argv) > 2 else ""
 message = sys.argv[3] if len(sys.argv) > 3 else ""
 
-firebase_admin.initialize_app(credentials.Certificate("sa.json"))
+# strict=False: يسمح بأسطر جديدة حقيقية داخل private_key
+sa = json.loads(os.environ["SA"], strict=False)
+firebase_admin.initialize_app(credentials.Certificate(sa))
 col = firestore.client().collection("locks")
 
-def row(doc):
+def rowtext(doc):
     d = doc.to_dict() or {}
     return f"- `{doc.id}` — {d.get('name','?')} — {'🔒 قفل' if d.get('locked') else '🔓 باز'} — {d.get('message','')}"
 
 if action == "list":
     docs = list(col.stream())
     print("## همهٔ قفل‌ها (" + str(len(docs)) + ")")
-    print("\n".join(row(d) for d in docs) if docs else "هیچ قفلی ثبت نشده.")
+    print("\n".join(rowtext(d) for d in docs) if docs else "هیچ قفلی ثبت نشده.")
 elif action == "unlock":
     if target == "all":
         n = 0

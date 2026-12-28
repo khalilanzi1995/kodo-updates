@@ -25,18 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install --quiet firebase-admin
-      - name: نوشتن کلید سرویس
-        env:
-          SA: ${{ secrets.FIREBASE_SA }}
-        run: |
-          if [ -z "$SA" ]; then echo "::error::راز FIREBASE_SA تنظیم نشده. در Settings مخزن kodo-updates اضافه‌اش کن."; exit 1; fi
-          printf '%s' "$SA" > sa.json
       - name: اجرا
         env:
+          SA: ${{ secrets.FIREBASE_SA }}
           ACTION: ${{ inputs.action }}
           TARGET: ${{ inputs.target }}
           MESSAGE: ${{ inputs.message }}
         run: |
+          if [ -z "$SA" ]; then echo "::error::راز FIREBASE_SA تنظیم نشده. در Settings مخزن kodo-updates اضافه‌اش کن."; exit 1; fi
           case "$ACTION" in
             "فهرست") A=list;;
             "باز کن") A=unlock;;
@@ -44,6 +40,3 @@ jobs:
             *) echo "::error::action نامعتبر"; exit 1;;
           esac
           python unlock.py "$A" "$TARGET" "$MESSAGE" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: پاک‌سازی
-        if: always()
-        run: rm -f sa.json
